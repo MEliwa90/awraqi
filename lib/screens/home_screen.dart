@@ -1,0 +1,437 @@
+import 'package:flutter/material.dart';
+
+import '../data/store.dart';
+import '../models/document.dart';
+import '../services/reminders.dart';
+import '../theme.dart';
+import '../util/dates.dart';
+import 'document_detail_screen.dart';
+import 'document_form_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _search = TextEditingController();
+  String _q = '';
+  bool _batteryOk = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBattery();
+  }
+
+  Future<void> _checkBattery() async {
+    final bool ok = await Reminders.isIgnoringBattery();
+    if (mounted) setState(() => _batteryOk = ok);
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  List<Doc> _filtered(List<Doc> all) {
+    final String q = normalizeArabic(_q);
+    final List<Doc> list = all.where((Doc d) {
+      if (q.isEmpty) return true;
+      return normalizeArabic(d.name).contains(q) ||
+          normalizeArabic(d.owner).contains(q) ||
+          normalizeArabic(d.category.label).contains(q);
+    }).toList();
+    list.sort((Doc a, Doc b) => a.expiry.compareTo(b.expiry));
+    return list;
+  }
+
+  Future<void> _add() async {
+    await Navigator.of(context).push(MaterialPageRoute<bool>(
+      builder: (BuildContext context) => const DocumentFormScreen(),
+    ));
+    await _checkBattery();
+  }
+
+  Future<void> _open(Doc d) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext context) => DocumentDetailScreen(docId: d.id),
+    ));
+    await _checkBattery();
+  }
+
+  Future<void> _testAlarm() async {
+    await Reminders.test();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('تمام. هتلاقي تنبيه من أوراقي بعد دقيقة — اقفل الشاشة واستنى.'),
+      duration: Duration(seconds: 5),
+    ));
+  }
+
+  Future<void> _allowBattery() async {
+    await Reminders.requestBattery();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await _checkBattery();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: C.cream,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        backgroundColor: C.navy,
+        foregroundColor: C.cream,
+        elevation: 3,
+        icon: const Icon(Icons.add, size: 26),
+        label: const Text('أضف مستند', style: T.btn),
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: ValueListenableBuilder<List<Doc>>(
+          valueListenable: Store.docs,
+          builder: (BuildContext context, List<Doc> all, Widget? _) {
+            final List<Doc> list = _filtered(all);
+            return Column(
+              children: <Widget>[
+                _header(all.length),
+                Expanded(
+                  child: all.isEmpty
+                      ? _empty()
+                      : (list.isEmpty
+                          ? _noResults()
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
+                              itemCount: list.length + 2,
+                              itemBuilder: (BuildContext context, int i) {
+                                if (i == 0) return _sectionTitle(list.length);
+                                if (i == list.length + 1) return _remindersCard();
+                                final Doc d = list[i - 1];
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: _DocTile(doc: d, onTap: () => _open(d)),
+                                );
+                              },
+                            )),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _header(int total) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+      decoration: const BoxDecoration(
+        color: C.navy,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: C.gold.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.folder_shared_outlined, color: C.gold, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text('أوراقي', style: TextStyle(fontFamily: 'PlexArabic', fontSize: 26, fontWeight: FontWeight.w700, color: C.cream)),
+                    const SizedBox(height: 2),
+                    Text(
+                      total == 0 ? 'ابدأ بأول ورقة' : '$total مستند محفوظ على موبايلك',
+                      style: T.small.copyWith(color: C.cream.withValues(alpha: 0.72), fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: C.cream.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.lock_outline, size: 15, color: C.cream.withValues(alpha: 0.8)),
+                    const SizedBox(width: 5),
+                    Text('بدون نت', style: T.small.copyWith(color: C.cream.withValues(alpha: 0.8), fontSize: 13)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _search,
+            onChanged: (String v) => setState(() => _q = v),
+            textInputAction: TextInputAction.search,
+            style: T.body,
+            decoration: InputDecoration(
+              hintText: 'دوّر باسم المستند أو صاحبه أو نوعه',
+              prefixIcon: const Icon(Icons.search, color: C.inkSoft),
+              suffixIcon: _q.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close, color: C.inkSoft),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _q = '');
+                      },
+                    ),
+              fillColor: C.card,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(int count) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, right: 4),
+      child: Row(
+        children: <Widget>[
+          Text('الأقرب للانتهاء', style: T.h3),
+          const SizedBox(width: 8),
+          Text('($count)', style: T.small),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.all(26),
+              decoration: BoxDecoration(
+                color: C.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: C.line),
+              ),
+              child: const Icon(Icons.folder_open_outlined, size: 54, color: C.gold),
+            ),
+            const SizedBox(height: 22),
+            Text('لسه مفيش مستندات', style: T.h2, textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            Text(
+              'صوّر أول ورقة مهمة — بطاقة، رخصة، عقد — وهنفكرك قبل ما تنتهي.',
+              style: T.body.copyWith(color: C.inkSoft),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 26),
+            SizedBox(
+              width: 220,
+              child: FilledButton.icon(
+                onPressed: _add,
+                icon: const Icon(Icons.add),
+                label: const Text('أضف أول مستند'),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextButton.icon(
+              onPressed: _testAlarm,
+              icon: const Icon(Icons.notifications_none),
+              label: const Text('جرّب التنبيه'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _noResults() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            const Icon(Icons.search_off, size: 48, color: C.inkSoft),
+            const SizedBox(height: 14),
+            Text('مفيش نتائج لـ «$_q»', style: T.h3, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text('جرّب اسم تاني، أو اسم صاحب الورقة، أو نوعها.', style: T.small, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _remindersCard() {
+    return Container(
+      margin: const EdgeInsets.only(top: 8, bottom: 8),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.notifications_none, color: C.navy, size: 24),
+              const SizedBox(width: 8),
+              Text('التنبيهات', style: T.h3),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'هنفكرك قبل الانتهاء بشهر، بأسبوع، بيوم، ويوم الانتهاء نفسه — الساعة 9 الصبح.',
+            style: T.small,
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _testAlarm,
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('جرّب التنبيه'),
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (_batteryOk)
+            Row(
+              children: <Widget>[
+                const Icon(Icons.check_circle_outline, color: C.green, size: 20),
+                const SizedBox(width: 6),
+                Text('التطبيق مسموح له يشتغل في الخلفية.', style: T.small.copyWith(color: C.green)),
+              ],
+            )
+          else
+            TextButton.icon(
+              onPressed: _allowBattery,
+              icon: const Icon(Icons.battery_saver_outlined),
+              label: const Text('اسمح للتطبيق يشتغل في الخلفية'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DocTile extends StatelessWidget {
+  final Doc doc;
+  final VoidCallback onTap;
+  const _DocTile({required this.doc, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final int days = daysLeft(doc.expiry);
+    final Color col = statusColor(days);
+    return Material(
+      color: C.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: C.line),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 6,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: col,
+                  borderRadius: const BorderRadius.only(
+                    topRight: Radius.circular(18),
+                    bottomRight: Radius.circular(18),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        doc.name,
+                        style: T.h3,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          Icon(doc.category.icon, size: 16, color: C.inkSoft),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              doc.owner.trim().isEmpty
+                                  ? doc.category.label
+                                  : '${doc.category.label} • ${doc.owner}',
+                              style: T.small.copyWith(fontSize: 14.5),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: <Widget>[
+                          const Icon(Icons.event_outlined, size: 16, color: C.inkSoft),
+                          const SizedBox(width: 5),
+                          Text(arabicDate(doc.expiry), style: T.small.copyWith(fontSize: 14.5)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: statusBg(days),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    daysLabel(days),
+                    style: TextStyle(
+                      fontFamily: 'PlexArabic',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: col,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
