@@ -137,6 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
           valueListenable: Store.docs,
           builder: (BuildContext context, List<Doc> all, Widget? _) {
             final List<Doc> list = _filtered(all);
+            final List<MissedReminder> missed = _missed(all);
             return Column(
               children: <Widget>[
                 _header(all.length),
@@ -147,12 +148,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? _noResults()
                           : ListView.builder(
                               padding: const EdgeInsets.fromLTRB(16, 18, 16, 200),
-                              itemCount: list.length + 3,
+                              itemCount: list.length + 3 + (missed.isEmpty ? 0 : 1),
                               itemBuilder: (BuildContext context, int i) {
-                                if (i == 0) return _sectionTitle(list.length);
-                                if (i == list.length + 1) return _remindersCard();
-                                if (i == list.length + 2) return _backupCard();
-                                final Doc d = list[i - 1];
+                                final int extra = missed.isEmpty ? 0 : 1;
+                                if (extra == 1 && i == 0) return _missedCard(missed);
+                                final int j = i - extra;
+                                if (j == 0) return _sectionTitle(list.length);
+                                if (j == list.length + 1) return _remindersCard();
+                                if (j == list.length + 2) return _backupCard();
+                                final Doc d = list[j - 1];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
                                   child: _DocTile(doc: d, onTap: () => _open(d)),
@@ -246,6 +250,85 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
               fillColor: C.card,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Set<String> _seenSet() {
+    final dynamic stored = Store.prefs['seenReminders'];
+    return <String>{
+      if (stored is List) ...stored.map((dynamic e) => e.toString()),
+    };
+  }
+
+  List<MissedReminder> _missed(List<Doc> all) {
+    final List<MissedReminder> m = Reminders.missed(all, _seenSet());
+    return m.length > 3 ? m.sublist(0, 3) : m;
+  }
+
+  Future<void> _dismissMissed(List<MissedReminder> missed) async {
+    final Set<String> seen = _seenSet();
+    for (final MissedReminder m in missed) {
+      seen.add(Reminders.seenKey(m.doc, m.stage));
+    }
+    Store.prefs['seenReminders'] = seen.toList();
+    await Store.savePrefs();
+    if (mounted) setState(() {});
+  }
+
+  Widget _missedCard(List<MissedReminder> missed) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      decoration: BoxDecoration(
+        color: C.orangeBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: C.orange.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.notifications_paused_outlined, color: C.orange, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('فاتك تنبيه', style: T.h3.copyWith(fontSize: 17, color: C.orange)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final MissedReminder m in missed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: InkWell(
+                onTap: () => _open(m.doc),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Padding(
+                      padding: EdgeInsets.only(top: 7, left: 8),
+                      child: Icon(Icons.circle, size: 6, color: C.orange),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '«${m.doc.name}» — ${daysLabel(daysLeft(m.doc.expiry))}',
+                        style: T.body.copyWith(fontSize: 15.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => _dismissMissed(missed),
+              style: TextButton.styleFrom(foregroundColor: C.orange, padding: EdgeInsets.zero),
+              child: const Text('خلاص، شفتها'),
             ),
           ),
         ],

@@ -152,11 +152,9 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
   }
 
   Future<void> _save() async {
-    final String name = _name.text.trim();
-    if (name.isEmpty) {
-      _snack('اكتب اسم المستند الأول.');
-      return;
-    }
+    // إضافة سريعة: لو الاسم فاضي بنستخدم اسم النوع، فمش لازم يكتب حاجة.
+    final String typed = _name.text.trim();
+    final String name = typed.isEmpty ? categoryById(_cat).label : typed;
     if (_expiry == null) {
       _snack('اختار تاريخ الانتهاء.');
       return;

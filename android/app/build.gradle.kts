@@ -39,6 +39,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // نسيب arm64 وarmv7 بس: ده اللي بيشيل مكتبات x86_64 اللي جاية مع
+        // مكتبة قراءة التواريخ وبيكبّر الملف على الفاضي.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {

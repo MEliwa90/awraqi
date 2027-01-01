@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/store.dart';
 import '../services/backup_service.dart';
 import '../services/biometrics.dart';
+import '../services/reminders.dart';
 import '../services/vault_archive.dart';
 import '../theme.dart';
 import '../util/dates.dart';
@@ -21,11 +22,68 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String? _busy;
   bool _lockOn = false;
+  int _hour = 9;
 
   @override
   void initState() {
     super.initState();
     _lockOn = Store.prefs['lockEnabled'] == true;
+    final dynamic h = Store.prefs['reminderHour'];
+    _hour = h is int ? h : Reminders.hour;
+  }
+
+  static String hourLabel(int h) {
+    final String period = h < 12 ? 'الصبح' : (h < 17 ? 'بعد الضهر' : 'بالليل');
+    final int h12 = h == 0 ? 12 : (h > 12 ? h - 12 : h);
+    const List<String> ar = <String>['١٢', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '١٠', '١١'];
+    return '${ar[h12 % 12]} $period';
+  }
+
+  Future<void> _pickHour() async {
+    final int? picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: C.cream,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (BuildContext ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                child: Text('تنبهك الساعة كام؟', style: T.h2.copyWith(fontSize: 20)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                child: Text('التغيير بيسري على كل المستندات.', style: T.small),
+              ),
+              SizedBox(
+                height: 260,
+                child: ListView.builder(
+                  itemCount: 17,
+                  itemBuilder: (BuildContext c, int i) {
+                    final int h = 6 + i;
+                    final bool sel = h == _hour;
+                    return ListTile(
+                      title: Text(hourLabel(h), style: T.body.copyWith(fontWeight: sel ? FontWeight.w700 : FontWeight.w400)),
+                      trailing: sel ? const Icon(Icons.check, color: C.green) : null,
+                      onTap: () => Navigator.of(ctx).pop(h),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null) return;
+    Store.prefs['reminderHour'] = picked;
+    Reminders.hour = picked;
+    await Store.savePrefs();
+    await Reminders.syncAll(Store.docs.value);
+    if (mounted) setState(() => _hour = picked);
   }
 
   Future<void> _toggleLock(bool value) async {
@@ -217,6 +275,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (BuildContext context) => const TemplatesScreen(),
                     )),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Material(
+                  color: C.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: C.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    leading: const Icon(Icons.alarm, color: C.navy),
+                    title: Text('ساعة التنبيه', style: T.label),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('بنفكرك الساعة ${hourLabel(_hour)} — لكل المستندات', style: T.small.copyWith(fontSize: 14)),
+                    ),
+                    trailing: const Icon(Icons.chevron_left, color: C.inkSoft),
+                    onTap: _pickHour,
                   ),
                 ),
                 const SizedBox(height: 26),

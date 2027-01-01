@@ -6,6 +6,8 @@ import '../data/renewal_guide.dart';
 import '../data/store.dart';
 import '../models/document.dart';
 import '../theme.dart';
+import '../services/reminders.dart';
+import '../services/share_service.dart';
 import '../util/dates.dart';
 import 'document_form_screen.dart';
 import 'renewal_guide_screen.dart';
@@ -21,6 +23,41 @@ class DocumentDetailScreen extends StatefulWidget {
 class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
   final PageController _pc = PageController();
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _markRemindersSeen();
+  }
+
+  /// فتح الورقة معناه إنه شاف تنبيهاتها اللي فاتت.
+  Future<void> _markRemindersSeen() async {
+    final Doc? d = Store.byId(widget.docId);
+    if (d == null) return;
+    final dynamic stored = Store.prefs['seenReminders'];
+    final Set<String> seen = <String>{
+      if (stored is List) ...stored.map((dynamic e) => e.toString()),
+    };
+    int before = seen.length;
+    for (final int stage in Reminders.stages) {
+      if (!Reminders.whenFor(d, stage).isAfter(DateTime.now())) {
+        seen.add(Reminders.seenKey(d, stage));
+      }
+    }
+    if (seen.length != before) {
+      Store.prefs['seenReminders'] = seen.toList();
+      await Store.savePrefs();
+    }
+  }
+
+  Future<void> _share(Doc d) async {
+    final bool ok = await ShareService.shareDoc(d);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('مفيش صور في الورقة دي تشاركها.'),
+      ));
+    }
+  }
 
   @override
   void dispose() {
@@ -171,6 +208,19 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                   _guideCard(d)
                 else
                   _noGuideNote(),
+                if (d.images.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: () => _share(d),
+                    icon: const Icon(Icons.ios_share_outlined),
+                    label: const Text('شارك الورقة'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      side: const BorderSide(color: C.navy),
+                      foregroundColor: C.navy,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 26),
                 FilledButton.icon(
                   onPressed: () => _edit(d),

@@ -4,19 +4,37 @@ import 'package:flutter/services.dart';
 
 import '../models/document.dart';
 
+/// تنبيه واحد فات من غير ما صاحبه يشوفه.
+class MissedReminder {
+  const MissedReminder(this.doc, this.stage, this.when);
+  final Doc doc;
+  final int stage;
+  final DateTime when;
+}
+
 /// جسر التنبيهات: Flutter بيحسب المواعيد، وAndroid بيربطها بـ AlarmManager بالظبط.
 class Reminders {
   static const MethodChannel _ch = MethodChannel('com.eliwa.awraqi/alarms');
 
-  /// المواعيد: 30 يوم، 7 أيام، يوم واحد، ويوم الانتهاء نفسه — الساعة 9 الصبح.
+  /// المواعيد: 90 يوم، 30 يوم، 7 أيام، يوم واحد، ويوم الانتهاء نفسه.
+  static const List<int> stages = <int>[90, 30, 7, 1, 0];
+
+  /// ساعة التنبيه — بيختارها المستخدم من الإعدادات، والافتراضي ٩ الصبح.
+  static int hour = 9;
+
+  static DateTime whenFor(Doc d, int stage) {
+    final DateTime exp = DateTime(d.expiry.year, d.expiry.month, d.expiry.day, hour, 0);
+    return exp.subtract(Duration(days: stage));
+  }
+
+  static String seenKey(Doc d, int stage) => '${d.id}:$stage';
+
   static List<Map<String, dynamic>> payload(List<Doc> docs) {
     final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
     final DateTime now = DateTime.now();
-    const List<int> stages = <int>[30, 7, 1, 0];
     for (final Doc d in docs) {
-      final DateTime exp = DateTime(d.expiry.year, d.expiry.month, d.expiry.day, 9, 0);
       for (int i = 0; i < stages.length; i++) {
-        final DateTime when = exp.subtract(Duration(days: stages[i]));
+        final DateTime when = whenFor(d, stages[i]);
         if (!when.isAfter(now)) continue;
         out.add(<String, dynamic>{
           'id': d.nid * 10 + i,
@@ -30,8 +48,33 @@ class Reminders {
     return out;
   }
 
+  /// التنبيهات اللي موعدها عدّى خلال آخر ٤٥ يوم ومحدش شافها.
+  /// مش بنبعت تنبيهات وقت الفتح — دي بس قايمة بتظهر في الرئيسية.
+  static List<MissedReminder> missed(List<Doc> docs, Set<String> seen, {DateTime? now}) {
+    final DateTime current = now ?? DateTime.now();
+    // مستند واحد = سطر واحد بس: بناخد أقرب تنبيه فات ليه.
+    final Map<String, MissedReminder> latest = <String, MissedReminder>{};
+    for (final Doc d in docs) {
+      for (final int stage in stages) {
+        final DateTime when = whenFor(d, stage);
+        if (when.isAfter(current)) continue;
+        if (current.difference(when).inDays > 45) continue;
+        if (seen.contains(seenKey(d, stage))) continue;
+        final MissedReminder? prev = latest[d.id];
+        if (prev == null || when.isAfter(prev.when)) {
+          latest[d.id] = MissedReminder(d, stage, when);
+        }
+      }
+    }
+    final List<MissedReminder> out = latest.values.toList();
+    out.sort((MissedReminder a, MissedReminder b) => b.when.compareTo(a.when));
+    return out;
+  }
+
   static String _title(Doc d, int stage) {
     switch (stage) {
+      case 90:
+        return 'فاضل ٣ شهور على انتهاء «${d.name}»';
       case 30:
         return 'فاضل شهر على انتهاء «${d.name}»';
       case 7:

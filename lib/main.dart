@@ -22,6 +22,8 @@ Future<void> main() async {
     statusBarBrightness: Brightness.dark,
   ));
   await Store.init();
+  final dynamic h = Store.prefs['reminderHour'];
+  if (h is int) Reminders.hour = h;
   await Biometrics.init();
   await Reminders.syncAll(Store.docs.value);
   runApp(const AwraqiApp());

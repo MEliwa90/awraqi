@@ -5,6 +5,7 @@ import 'package:awraqi/data/renewal_guide.dart';
 import 'package:awraqi/data/store.dart';
 import 'package:awraqi/models/document.dart';
 import 'package:awraqi/screens/document_detail_screen.dart';
+import 'package:awraqi/screens/home_screen.dart';
 import 'package:awraqi/screens/renewal_guide_screen.dart';
 import 'package:awraqi/screens/lock_screen.dart';
 import 'package:awraqi/screens/settings_screen.dart';
@@ -128,5 +129,33 @@ void main() {
     await tester.pumpWidget(_wrap(const DocumentDetailScreen(docId: 'd2')));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/detail_noguide.png'));
+  });
+
+  testWidgets('render home with missed reminder', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    final Directory root = Directory('/tmp/awraqi_render')..createSync(recursive: true);
+    Store.root = root;
+    final DateTime today = DateTime.now();
+    Store.docs.value = <Doc>[
+      Doc(id: 'm1', nid: 1, name: 'رخصة العربية', categoryId: 'car', owner: 'أنا',
+          expiry: today.add(const Duration(days: 25))),
+      Doc(id: 'm2', nid: 2, name: 'بطاقة الرقم القومي', categoryId: 'id', owner: 'زوجتي',
+          expiry: today.add(const Duration(days: 3))),
+      Doc(id: 'm3', nid: 3, name: 'جواز السفر', categoryId: 'id', owner: 'ابني',
+          expiry: today.add(const Duration(days: 200))),
+    ];
+    Store.prefs['seenReminders'] = <String>[];
+    await tester.pumpWidget(_wrap(const HomeScreen()));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/home_missed.png'));
+  });
+
+  testWidgets('render settings hour', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(_wrap(const SettingsScreen()));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/settings_hour.png'));
   });
 }

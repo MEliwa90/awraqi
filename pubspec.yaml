@@ -1,7 +1,7 @@
 name: awraqi
 description: "أوراقي — خزنة مستندات العيلة وتنبيهات الانتهاء"
 publish_to: 'none'
-version: 0.5.1+7
+version: 1.0.0+8
 
 environment:
   sdk: ^3.14.0

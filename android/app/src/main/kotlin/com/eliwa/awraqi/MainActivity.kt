@@ -1,12 +1,16 @@
 package com.eliwa.awraqi
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
@@ -47,6 +51,48 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+        val shareCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.eliwa.awraqi/share")
+        shareCh.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "shareFiles" -> result.success(shareFiles(call.argument<List<String>>("paths") ?: emptyList(), call.argument<String>("text") ?: ""))
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /// مشاركة صور ورقة واحدة بس برابط مؤقت للقراءة — من غير نسخ في المعرض.
+    private fun shareFiles(paths: List<String>, text: String): Boolean {
+        val uris = ArrayList<Uri>()
+        for (p in paths) {
+            val f = File(p)
+            if (f.exists()) {
+                try {
+                    uris.add(FileProvider.getUriForFile(this, "$packageName.share", f))
+                } catch (_: IllegalArgumentException) {
+                }
+            }
+        }
+        if (uris.isEmpty()) return false
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).apply {
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_STREAM, uris[0])
+            }
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "image/jpeg"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            }
+        }
+        if (text.isNotEmpty()) intent.putExtra(Intent.EXTRA_TEXT, text)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val clip = ClipData.newRawUri("awraqi", uris[0])
+        for (i in 1 until uris.size) clip.addItem(ClipData.Item(uris[i]))
+        intent.clipData = clip
+        startActivity(Intent.createChooser(intent, "شارك الورقة"))
+        return true
     }
 
     override fun onNewIntent(intent: Intent) {
