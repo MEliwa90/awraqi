@@ -113,4 +113,20 @@ void main() {
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/detail_guide.png'));
   });
+
+  testWidgets('render detail without guide', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    final Doc d = Doc(
+      id: 'd2',
+      nid: 2,
+      name: 'ضمان التلاجة',
+      categoryId: 'warranty',
+      owner: 'أنا',
+      expiry: DateTime(2028, 6, 1),
+    );
+    Store.docs.value = <Doc>[d];
+    await tester.pumpWidget(_wrap(const DocumentDetailScreen(docId: 'd2')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/detail_noguide.png'));
+  });
 }
