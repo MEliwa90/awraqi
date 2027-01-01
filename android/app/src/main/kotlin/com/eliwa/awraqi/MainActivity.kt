@@ -51,7 +51,6 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
-    }
 
         val shareCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.eliwa.awraqi/share")
         shareCh.setMethodCallHandler { call, result ->
