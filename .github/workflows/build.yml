@@ -80,7 +80,10 @@ jobs:
 
       - name: Read version from pubspec
         id: ver
-        run: echo "version=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/version: *//' | cut -d+ -f1)" >> "$GITHUB_OUTPUT"
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/version: *//' | cut -d+ -f1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release version: $VERSION"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
