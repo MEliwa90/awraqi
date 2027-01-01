@@ -15,20 +15,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Import sources (if source.zip is present)
+      - name: Import sources (if a source zip is present)
         run: |
-          if [ -f source.zip ]; then
+          set -e
+          ZIP="$(ls -1 source*.zip 2>/dev/null | head -1 || true)"
+          if [ -n "$ZIP" ]; then
+            echo "Importing $ZIP"
             rm -rf /tmp/src && mkdir -p /tmp/src
-            unzip -q source.zip -d /tmp/src
-            rsync -a --delete --exclude='.git' --exclude='.github' --exclude='source.zip' /tmp/src/ ./
-            rm -f source.zip
+            unzip -q "$ZIP" -d /tmp/src
+            rsync -a --delete --exclude='.git' --exclude='.github' /tmp/src/ ./
+            rm -f source*.zip
             git config user.name "awraqi-bot"
             git config user.email "awraqi-bot@users.noreply.github.com"
             git add -A
             git commit -m "Import sources [skip ci]" || echo "nothing to commit"
             git push || echo "push skipped"
           else
-            echo "No source.zip — building the committed sources."
+            echo "No source zip — building the committed sources."
           fi
 
       - name: Set up Java 17
@@ -83,8 +86,9 @@ jobs:
           prerelease: true
           body: |
             النسخة الأولى من أوراقي: خزنة مستندات العيلة وتنبيهات الانتهاء.
-            - إضافة مستند بالكاميرا أو من المعرض
-            - تصنيفات وصاحب المستند وتاريخ انتهاء
-            - تنبيهات 30 يوم / 7 أيام / يوم / يوم الانتهاء (تنبيهات مضبوطة)
-            - شغل بدون إنترنت خالص، مفيش صلاحية إنترنت في التطبيق
+
+            - إضافة مستند بالكاميرا أو من المعرض، باسم وتصنيف وصاحب المستند وتاريخ انتهاء
+            - الصفحة الرئيسية مرتبة بالأقرب للانتهاء بألوان (أخضر / برتقالي / أحمر) وبحث
+            - تنبيهات 30 يوم و7 أيام ويوم ويوم الانتهاء (تنبيهات مضبوطة تعمل بعد إعادة التشغيل)
+            - شغل بدون إنترنت خالص: مفيش صلاحية إنترنت في التطبيق
           files: build/app/outputs/flutter-apk/app-release.apk
