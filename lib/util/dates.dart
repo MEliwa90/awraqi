@@ -17,15 +17,15 @@ int daysLeft(DateTime expiry) => dateOnly(expiry).difference(dateOnly(DateTime.n
 String daysLabel(int days) {
   if (days < 0) {
     final int a = -days;
-    if (a == 1) return 'منتهي من يوم';
-    if (a == 2) return 'منتهي من يومين';
-    if (a <= 10) return 'منتهي من $a أيام';
-    if (a < 60) return 'منتهي من $a يوم';
+    if (a == 1) return 'منتهي منذ يوم';
+    if (a == 2) return 'منتهي منذ يومين';
+    if (a <= 10) return 'منتهي منذ $a أيام';
+    if (a < 60) return 'منتهي منذ $a يوم';
     final int m = (a / 30).round();
-    if (m == 1) return 'منتهي من شهر';
-    if (m == 2) return 'منتهي من شهرين';
-    if (m <= 10) return 'منتهي من $m شهور';
-    return 'منتهي من $m شهر';
+    if (m == 1) return 'منتهي منذ شهر';
+    if (m == 2) return 'منتهي منذ شهرين';
+    if (m <= 10) return 'منتهي منذ $m شهور';
+    return 'منتهي منذ $m شهر';
   }
   if (days == 0) return 'بينتهي النهاردة';
   if (days == 1) return 'فاضل يوم';

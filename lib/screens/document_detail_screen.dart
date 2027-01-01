@@ -188,17 +188,20 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 20, color: C.inkSoft),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 20, color: C.inkSoft),
+          ),
           const SizedBox(width: 10),
           Text(label, style: T.small),
-          const Spacer(),
-          Flexible(
+          const SizedBox(width: 14),
+          Expanded(
             child: Text(
               value,
               style: T.body.copyWith(fontWeight: FontWeight.w600),
               textAlign: TextAlign.left,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

@@ -105,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : (list.isEmpty
                           ? _noResults()
                           : ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 200),
                               itemCount: list.length + 2,
                               itemBuilder: (BuildContext context, int i) {
                                 if (i == 0) return _sectionTitle(list.length);
