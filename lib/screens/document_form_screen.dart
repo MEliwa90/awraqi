@@ -20,7 +20,19 @@ class DocumentFormScreen extends StatefulWidget {
   @visibleForTesting
   final List<DateCandidate>? debugCandidates;
 
-  const DocumentFormScreen({super.key, this.doc, this.debugCandidates});
+  /// بتيجي من «أوراق كل بيت»: اسم ونوع جاهزين.
+  final String? prefillName;
+  final String? prefillCategory;
+  final String? templateId;
+
+  const DocumentFormScreen({
+    super.key,
+    this.doc,
+    this.debugCandidates,
+    this.prefillName,
+    this.prefillCategory,
+    this.templateId,
+  });
 
   @override
   State<DocumentFormScreen> createState() => _DocumentFormScreenState();
@@ -46,9 +58,9 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
     super.initState();
     final Doc? d = widget.doc;
     _id = d?.id ?? Store.newId();
-    _name = TextEditingController(text: d?.name ?? '');
+    _name = TextEditingController(text: d?.name ?? widget.prefillName ?? '');
     _owner = TextEditingController(text: d?.owner ?? '');
-    _cat = d?.categoryId ?? kCategories.first.id;
+    _cat = d?.categoryId ?? widget.prefillCategory ?? kCategories.first.id;
     _expiry = d?.expiry;
     _images = List<String>.from(d?.images ?? <String>[]);
     if (widget.debugCandidates != null) {
@@ -165,6 +177,14 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
     d.expiry = _expiry!;
     d.images = List<String>.from(_images);
     await Store.upsert(d);
+    if (widget.templateId != null) {
+      final dynamic stored = Store.prefs['templatesDone'];
+      final Set<String> done = <String>{
+        if (stored is List) ...stored.map((dynamic e) => e.toString()),
+      }..add(widget.templateId!);
+      Store.prefs['templatesDone'] = done.toList();
+      await Store.savePrefs();
+    }
     await Reminders.syncAll(Store.docs.value);
     _saved = true;
     if (mounted) Navigator.of(context).pop(true);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/store.dart';
 import '../models/document.dart';
+import '../services/biometrics.dart';
 import '../services/reminders.dart';
 import '../theme.dart';
 import '../util/dates.dart';
@@ -25,6 +26,38 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _checkBattery();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeOfferLock());
+  }
+
+  /// عرض القفل مرة واحدة بس في أول تشغيل، ولو الموبايل مش فيه بصمة مبنضايقش.
+  Future<void> _maybeOfferLock() async {
+    if (Store.prefs['lockAsked'] == true) return;
+    Store.prefs['lockAsked'] = true;
+    await Store.savePrefs();
+    if (!Biometrics.available || !mounted) return;
+    final bool? on = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('تقدر تقفل أوراقي'),
+        content: const Text(
+          'لو حبيت، التطبيق يطلب بصمة إيدك (أو رقم الموبايل) كل مرة تفتحه، عشان محدش يشوف ورقك لو حد شال الموبايل. تقدر تقفلها أو تفتحها من الإعدادات في أي وقت.',
+          style: T.body,
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('مش دلوقتي')),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(130, 48)),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('شغّل القفل'),
+          ),
+        ],
+      ),
+    );
+    if (on != true) return;
+    final bool ok = await Biometrics.authenticate(reason: 'نأكد إن البصمة شغالة');
+    if (!ok) return;
+    Store.prefs['lockEnabled'] = true;
+    await Store.savePrefs();
   }
 
   Future<void> _checkBattery() async {

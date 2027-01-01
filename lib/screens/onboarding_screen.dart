@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/store.dart';
 import '../services/reminders.dart';
 import '../theme.dart';
-import 'home_screen.dart';
+import 'templates_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -24,7 +24,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await Store.savePrefs();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (BuildContext context) => const HomeScreen()),
+      MaterialPageRoute<void>(builder: (BuildContext context) => const TemplatesScreen(firstRun: true)),
     );
   }
 

@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../data/store.dart';
 import '../services/backup_service.dart';
+import '../services/biometrics.dart';
 import '../services/vault_archive.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import 'templates_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,6 +20,36 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String? _busy;
+  bool _lockOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lockOn = Store.prefs['lockEnabled'] == true;
+  }
+
+  Future<void> _toggleLock(bool value) async {
+    if (!value) {
+      Store.prefs['lockEnabled'] = false;
+      Store.prefs['lockAsked'] = true;
+      await Store.savePrefs();
+      if (mounted) setState(() => _lockOn = false);
+      return;
+    }
+    if (!Biometrics.available) {
+      _snack('الموبايل ده مش فيه بصمة مسجّلة أو قفل شاشة، فالقفل مش متاح.');
+      return;
+    }
+    final bool ok = await Biometrics.authenticate(reason: 'نأكد إن البصمة شغالة');
+    if (!ok) {
+      if (mounted) _snack('البصمة مافتتحتش، القفل ماشتغلش.');
+      return;
+    }
+    Store.prefs['lockEnabled'] = true;
+    Store.prefs['lockAsked'] = true;
+    await Store.savePrefs();
+    if (mounted) setState(() => _lockOn = true);
+  }
 
   void _snack(String s) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s), duration: const Duration(seconds: 5)));
@@ -139,6 +171,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
               children: <Widget>[
+                Text('الأمان', style: T.h2),
+                const SizedBox(height: 10),
+                Material(
+                  color: C.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: C.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: SwitchListTile(
+                    value: _lockOn,
+                    onChanged: (bool v) => _toggleLock(v),
+                    activeThumbColor: C.gold,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    title: Text('قفل ببصمة', style: T.label),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        Biometrics.available
+                            ? 'لما تفتح التطبيق هيطلب بصمة إيدك، أو رقم/نمط الموبايل.'
+                            : 'الموبايل ده مش فيه بصمة مسجّلة، فالقفل مش متاح عليه.',
+                        style: T.small.copyWith(fontSize: 14),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Material(
+                  color: C.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: C.line),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    leading: const Icon(Icons.checklist_rtl, color: C.navy),
+                    title: Text('أوراق كل بيت', style: T.label),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('قايمة الـ8 ورقات الأساسية، تضيف منها اللي عندك', style: T.small.copyWith(fontSize: 14)),
+                    ),
+                    trailing: const Icon(Icons.chevron_left, color: C.inkSoft),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (BuildContext context) => const TemplatesScreen(),
+                    )),
+                  ),
+                ),
+                const SizedBox(height: 26),
                 Text('النسخة الاحتياطية', style: T.h2),
                 const SizedBox(height: 10),
                 Container(
