@@ -78,18 +78,24 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+      - name: Read version from pubspec
+        id: ver
+        run: echo "version=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/version: *//' | cut -d+ -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0
-          name: أوراقي 0.2.0
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: أوراقي ${{ steps.ver.outputs.version }}
           prerelease: true
           body: |
-            النسخة الأولى من أوراقي: خزنة مستندات العيلة وتنبيهات الانتهاء.
+            أوراقي — خزنة مستندات العيلة وتنبيهات الانتهاء.
 
             - إضافة مستند بالكاميرا أو من المعرض، باسم وتصنيف وصاحب المستند وتاريخ انتهاء
             - الصفحة الرئيسية مرتبة بالأقرب للانتهاء بألوان (أخضر / برتقالي / أحمر) وبحث
             - تنبيهات 30 يوم و7 أيام ويوم ويوم الانتهاء (تنبيهات مضبوطة تعمل بعد إعادة التشغيل)
+            - قفل ببصمة الإصبع (أو رقم الموبايل) اختياري
+            - قايمة «أوراق كل بيت» في أول تشغيل: 8 ورقات أساسية تضيف منها اللي عندك
             - قراءة تاريخ الانتهاء من صورة المستند (على الجهاز، بدون إنترنت) مع اقتراح التواريخ
             - نسخة احتياطية مشفرة بكلمة سر (تصدير واستيراد)
             - شغل بدون إنترنت خالص: مفيش صلاحية إنترنت في التطبيق
