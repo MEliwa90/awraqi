@@ -53,7 +53,7 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-arm,android-arm64
 
       - name: Verify manifest
         run: |
@@ -81,8 +81,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.0
-          name: أوراقي 0.1.0
+          tag_name: v0.2.0
+          name: أوراقي 0.2.0
           prerelease: true
           body: |
             النسخة الأولى من أوراقي: خزنة مستندات العيلة وتنبيهات الانتهاء.
@@ -90,5 +90,7 @@ jobs:
             - إضافة مستند بالكاميرا أو من المعرض، باسم وتصنيف وصاحب المستند وتاريخ انتهاء
             - الصفحة الرئيسية مرتبة بالأقرب للانتهاء بألوان (أخضر / برتقالي / أحمر) وبحث
             - تنبيهات 30 يوم و7 أيام ويوم ويوم الانتهاء (تنبيهات مضبوطة تعمل بعد إعادة التشغيل)
+            - قراءة تاريخ الانتهاء من صورة المستند (على الجهاز، بدون إنترنت) مع اقتراح التواريخ
+            - نسخة احتياطية مشفرة بكلمة سر (تصدير واستيراد)
             - شغل بدون إنترنت خالص: مفيش صلاحية إنترنت في التطبيق
           files: build/app/outputs/flutter-apk/app-release.apk
