@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../data/renewal_guide.dart';
 import '../data/store.dart';
 import '../models/document.dart';
 import '../theme.dart';
 import '../util/dates.dart';
 import 'document_form_screen.dart';
+import 'renewal_guide_screen.dart';
 
 class DocumentDetailScreen extends StatefulWidget {
   final String docId;
@@ -164,6 +166,11 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                if (_guide(d) != null)
+                  _guideCard(d)
+                else
+                  _noGuideNote(),
                 const SizedBox(height: 26),
                 FilledButton.icon(
                   onPressed: () => _edit(d),
@@ -181,6 +188,89 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
           ),
         );
       },
+    );
+  }
+
+  RenewalGuide? _guide(Doc d) {
+    return guideForTemplate(d.templateId.isEmpty ? null : d.templateId) ?? guideForCategory(d.categoryId);
+  }
+
+  Widget _noGuideNote() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: C.cream,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: C.line),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.map_outlined, size: 20, color: C.inkSoft),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'لسه مفيش دليل «روح فين وخد معاك إيه» للنوع ده. الدليل موجود للورقات الحكومية الأساسية: البطاقة، الرخص، الجواز، الشهادات، والتأمين.',
+              style: T.small,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _guideCard(Doc d) {
+    return Material(
+      color: C.navy,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          final RenewalGuide? g = _guide(d);
+          if (g == null) return;
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (BuildContext context) => RenewalGuideScreen(guide: g),
+          ));
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: <Widget>[
+              const Icon(Icons.map_outlined, color: C.gold, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'روح فين وخد معاك إيه',
+                      style: TextStyle(
+                        fontFamily: 'PlexArabic',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: C.cream,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'مكان التجديد، الأوراق، والرسوم التقريبية',
+                      style: TextStyle(
+                        fontFamily: 'PlexArabic',
+                        fontSize: 13.5,
+                        color: C.cream.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_back, color: C.cream, size: 20),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

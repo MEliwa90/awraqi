@@ -33,6 +33,8 @@ class Doc {
   String name;
   String categoryId;
   String owner;
+  /// معرّف الورقة الجاهزة اللي المستند اتضاف منها (لو موجود)، بيستخدم في «روح فين وخد معاك إيه».
+  String templateId;
   DateTime expiry;
   List<String> images;
   DateTime createdAt;
@@ -43,6 +45,7 @@ class Doc {
     required this.name,
     required this.categoryId,
     required this.owner,
+    this.templateId = '',
     required this.expiry,
     List<String>? images,
     DateTime? createdAt,
@@ -57,6 +60,7 @@ class Doc {
         'name': name,
         'category': categoryId,
         'owner': owner,
+        'templateId': templateId,
         'expiry': expiry.toIso8601String(),
         'images': images,
         'createdAt': createdAt.toIso8601String(),
@@ -68,6 +72,7 @@ class Doc {
         name: (m['name'] ?? '') as String,
         categoryId: (m['category'] ?? 'other') as String,
         owner: (m['owner'] ?? '') as String,
+        templateId: (m['templateId'] ?? '') as String,
         expiry: DateTime.tryParse((m['expiry'] ?? '') as String) ?? DateTime.now(),
         images: ((m['images'] ?? const <dynamic>[]) as List<dynamic>).map((dynamic e) => e as String).toList(),
         createdAt: DateTime.tryParse((m['createdAt'] ?? '') as String) ?? DateTime.now(),

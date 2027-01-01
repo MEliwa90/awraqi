@@ -1,7 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:awraqi/data/renewal_guide.dart';
 import 'package:awraqi/data/store.dart';
+import 'package:awraqi/models/document.dart';
+import 'package:awraqi/screens/document_detail_screen.dart';
+import 'package:awraqi/screens/renewal_guide_screen.dart';
 import 'package:awraqi/screens/lock_screen.dart';
 import 'package:awraqi/screens/settings_screen.dart';
 import 'package:awraqi/screens/templates_screen.dart';
@@ -80,5 +84,33 @@ void main() {
     await tester.pumpWidget(_wrap(const SettingsScreen()));
     await tester.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/settings.png'));
+  });
+
+  testWidgets('render guide driving license', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(_wrap(RenewalGuideScreen(guide: guideForTemplate('driving_license')!)));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/guide_top.png'));
+
+    await tester.drag(find.byType(ListView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/guide_bottom.png'));
+  });
+
+  testWidgets('render detail with guide card', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    final Doc d = Doc(
+      id: 'd1',
+      nid: 1,
+      name: 'رخصة القيادة',
+      categoryId: 'car',
+      owner: 'أنا',
+      templateId: 'driving_license',
+      expiry: DateTime(2027, 3, 20),
+    );
+    Store.docs.value = <Doc>[d];
+    await tester.pumpWidget(_wrap(const DocumentDetailScreen(docId: 'd1')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('renders/detail_guide.png'));
   });
 }

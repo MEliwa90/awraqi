@@ -168,6 +168,7 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
           name: name,
           categoryId: _cat,
           owner: _owner.text.trim(),
+          templateId: widget.templateId ?? '',
           expiry: _expiry!,
           images: <String>[],
         );
