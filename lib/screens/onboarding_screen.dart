@@ -109,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 26, 24, 12),
+                padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
                 children: const <Widget>[
                   _Feature(icon: Icons.photo_camera_outlined, title: 'صوّر ورقتك مرة واحدة', text: 'بطاقة، رخصة، عقد، تأمين، شهادة... صوّرها وخليها في مكان واحد.'),
                   SizedBox(height: 18),
@@ -121,8 +121,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: C.cream,
+                border: Border(top: BorderSide(color: C.line)),
+              ),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
               child: Column(
                 children: <Widget>[
                   FilledButton(

@@ -78,7 +78,8 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
           children: <Widget>[
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+                // مساحة تحت آخر صف عشان ميتقطعش تحت زرار «يلا ندخل التطبيق» الثابت.
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
                 children: <Widget>[
                   Text(
                     'دي أكتر ٨ ورقات بيحتاجها أي بيت. صوّر اللي عندك واحد ورا التاني، وسيب اللي مش عندك.',
@@ -89,9 +90,15 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: C.cream,
+                border: Border(top: BorderSide(color: C.line)),
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   FilledButton(onPressed: _finish, child: Text(widget.firstRun ? 'يلا ندخل التطبيق' : 'تمام')),
                   if (widget.firstRun) ...<Widget>[
