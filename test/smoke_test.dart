@@ -11,7 +11,7 @@ void main() {
     expect(daysLabel(0), 'بينتهي النهاردة');
     expect(daysLabel(1), 'فاضل يوم');
     expect(daysLabel(7), 'فاضل 7 أيام');
-    expect(daysLabel(-1), 'منتهي من يوم');
+    expect(daysLabel(-1), 'منتهي منذ يوم');
   });
 
   test('doc json round trip', () {

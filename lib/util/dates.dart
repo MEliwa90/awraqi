@@ -72,3 +72,21 @@ String normalizeArabic(String s) {
   t = t.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
   return t.trim().toLowerCase();
 }
+
+/// عدّ المستندات بالعربي المصري.
+String countDocs(int n) {
+  if (n <= 0) return 'مفيش مستندات';
+  if (n == 1) return 'مستند واحد';
+  if (n == 2) return 'مستندين';
+  if (n <= 10) return '$n مستندات';
+  return '$n مستند';
+}
+
+/// عدّ الصور بالعربي المصري.
+String countImages(int n) {
+  if (n <= 0) return 'مفيش صور';
+  if (n == 1) return 'صورة واحدة';
+  if (n == 2) return 'صورتين';
+  if (n <= 10) return '$n صور';
+  return '$n صورة';
+}

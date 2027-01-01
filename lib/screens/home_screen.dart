@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import 'document_detail_screen.dart';
 import 'document_form_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -52,6 +53,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _add() async {
     await Navigator.of(context).push(MaterialPageRoute<bool>(
       builder: (BuildContext context) => const DocumentFormScreen(),
+    ));
+    await _checkBattery();
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext context) => const SettingsScreen(),
     ));
     await _checkBattery();
   }
@@ -106,10 +114,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? _noResults()
                           : ListView.builder(
                               padding: const EdgeInsets.fromLTRB(16, 18, 16, 200),
-                              itemCount: list.length + 2,
+                              itemCount: list.length + 3,
                               itemBuilder: (BuildContext context, int i) {
                                 if (i == 0) return _sectionTitle(list.length);
                                 if (i == list.length + 1) return _remindersCard();
+                                if (i == list.length + 2) return _backupCard();
                                 final Doc d = list[i - 1];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 12),
@@ -175,6 +184,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text('بدون نت', style: T.small.copyWith(color: C.cream.withValues(alpha: 0.8), fontSize: 13)),
                   ],
                 ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                onPressed: _openSettings,
+                icon: const Icon(Icons.settings_outlined, color: C.cream),
+                tooltip: 'الإعدادات',
               ),
             ],
           ),
@@ -277,6 +292,44 @@ class _HomeScreenState extends State<HomeScreen> {
             Text('جرّب اسم تاني، أو اسم صاحب الورقة، أو نوعها.', style: T.small, textAlign: TextAlign.center),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _backupCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: C.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: C.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Icon(Icons.lock_outline, color: C.navy, size: 24),
+              const SizedBox(width: 8),
+              Text('نسخة احتياطية مشفرة', style: T.h3),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'احفظ كل مستنداتك في ملف واحد بكلمة سر تختارها، عشان لو غيّرت الموبايل ترجّع كل حاجة.',
+            style: T.small,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _openSettings,
+              icon: const Icon(Icons.backup_outlined),
+              label: const Text('افتح النسخ الاحتياطي'),
+            ),
+          ),
+        ],
       ),
     );
   }

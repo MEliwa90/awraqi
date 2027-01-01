@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,13 +6,21 @@ import 'package:image_picker/image_picker.dart';
 
 import '../data/store.dart';
 import '../models/document.dart';
+import '../services/ocr_service.dart';
 import '../services/reminders.dart';
 import '../theme.dart';
+import '../util/date_parse.dart';
 import '../util/dates.dart';
+import '../widgets/ocr_candidates_card.dart';
 
 class DocumentFormScreen extends StatefulWidget {
   final Doc? doc;
-  const DocumentFormScreen({super.key, this.doc});
+
+  /// للاختبارات البصرية بس: تواريخ جاهزة بدل تشغيل OCR.
+  @visibleForTesting
+  final List<DateCandidate>? debugCandidates;
+
+  const DocumentFormScreen({super.key, this.doc, this.debugCandidates});
 
   @override
   State<DocumentFormScreen> createState() => _DocumentFormScreenState();
@@ -26,6 +35,9 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
   late List<String> _images;
   bool _saved = false;
   bool _working = false;
+  bool _scanning = false;
+  bool _ocrRan = false;
+  List<DateCandidate> _candidates = <DateCandidate>[];
 
   bool get _isEdit => widget.doc != null;
 
@@ -39,6 +51,10 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
     _cat = d?.categoryId ?? kCategories.first.id;
     _expiry = d?.expiry;
     _images = List<String>.from(d?.images ?? <String>[]);
+    if (widget.debugCandidates != null) {
+      _candidates = widget.debugCandidates!;
+      _ocrRan = true;
+    }
   }
 
   @override
@@ -76,12 +92,26 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
           _working = false;
         });
       }
+      if (_expiry == null && _candidates.isEmpty) {
+        unawaited(_scanForDate('${dir.path}/$fileName'));
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _working = false);
         _snack('مش عارف أفتح الكاميرا. جرّب تختار من المعرض.');
       }
     }
+  }
+
+  Future<void> _scanForDate(String path) async {
+    if (mounted) setState(() => _scanning = true);
+    final List<DateCandidate> found = await OcrService.datesFromImage(path);
+    if (!mounted) return;
+    setState(() {
+      _scanning = false;
+      _ocrRan = true;
+      _candidates = found;
+    });
   }
 
   Future<void> _pickDate() async {
@@ -157,6 +187,10 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
             _label('صور المستند'),
             const SizedBox(height: 10),
             _photos(),
+            if (_scanning || _candidates.isNotEmpty || _ocrRan) ...<Widget>[
+              const SizedBox(height: 14),
+              _ocrBlock(),
+            ],
             const SizedBox(height: 24),
             _label('اسم المستند'),
             const SizedBox(height: 8),
@@ -274,8 +308,6 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
     );
   }
 
-  Widget _label(String s) => Text(s, style: T.label);
-
   Widget _photos() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,6 +384,40 @@ class _DocumentFormScreenState extends State<DocumentFormScreen> {
           style: T.small,
         ),
       ],
+    );
+  }
+
+  Widget _label(String s) => Text(s, style: T.label);
+
+  Widget _ocrBlock() {
+    if (_scanning) {
+      return Row(
+        children: <Widget>[
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: C.gold),
+          ),
+          const SizedBox(width: 10),
+          Text('بندوّر على تاريخ في الصورة…', style: T.small),
+        ],
+      );
+    }
+    if (_candidates.isEmpty) {
+      return Row(
+        children: <Widget>[
+          const Icon(Icons.info_outline, size: 18, color: C.inkSoft),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('مقدرناش نقرا تاريخ من الصورة — اكتب تاريخ الانتهاء تحت بنفسك.', style: T.small),
+          ),
+        ],
+      );
+    }
+    return OcrCandidatesCard(
+      candidates: _candidates,
+      selected: _expiry,
+      onPick: (DateTime d) => setState(() => _expiry = d),
     );
   }
 }

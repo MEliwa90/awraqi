@@ -1,16 +1,20 @@
 name: awraqi
 description: "أوراقي — خزنة مستندات العيلة وتنبيهات الانتهاء"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  archive: ^4.8.3
+  cryptography: ^2.9.0
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  google_mlkit_text_recognition: ^1.0.3
   image_picker: ^1.1.0
   path_provider: ^2.1.0
 
